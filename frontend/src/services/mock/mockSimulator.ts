@@ -1,6 +1,6 @@
 import { mockDb } from './mockDatabase';
 import { mockRealtime } from './mockRealtime';
-import { severityEngine } from './severityEngine';
+import { mlEngine } from './mlEngine';
 import { mockScenarios, type ScenarioType } from './mockScenarios';
 
 export class MockSimulator {
@@ -33,6 +33,7 @@ export class MockSimulator {
     this.currentRowId = 1000;
     mockDb.alerts = [];
     mockDb.anomalies = [];
+    mlEngine.reset();
     // Reset sensors to normal baseline
     mockDb.sensors.forEach(s => {
       s.temperature = 24.0;
@@ -60,16 +61,25 @@ export class MockSimulator {
 
     const profile = mockScenarios[this.currentScenario];
 
-    // Calculate new values moving towards target
+    // Calculate new values moving towards target with realistic noise
     const applyDelta = (current: number, target: number, [minD, maxD]: [number, number]) => {
-      // Increase the delta for faster demonstration
       const speedMultiplier = 3.0; 
-      const step = (minD + Math.random() * (maxD - minD)) * speedMultiplier;
-      const next = current + step;
-      // If moving past target, clamp
-      if ((step > 0 && next > target) || (step < 0 && next < target)) {
-         return target;
+      const diff = target - current;
+
+      // Determine step magnitude from the profile's delta range
+      const stepMagnitude = (Math.abs(minD) + Math.random() * Math.abs(maxD - minD)) * speedMultiplier;
+      
+      let next: number;
+      if (Math.abs(diff) > stepMagnitude) {
+        // We are far from target, move towards it
+        next = current + (Math.sign(diff) * stepMagnitude);
+      } else {
+        // We are at the target, oscillate around it to simulate natural variance
+        // This ensures the ML engine has a healthy standard deviation to work with
+        const noise = (Math.random() - 0.5) * Math.abs(maxD) * 2;
+        next = target + noise;
       }
+      
       return Number(next.toFixed(2));
     };
 
@@ -80,7 +90,7 @@ export class MockSimulator {
       sensor.soilMoisture = applyDelta(sensor.soilMoisture, profile.targetSoilMoisture, profile.soilMoistureDelta);
       sensor.lastSeen = new Date().toISOString();
 
-      const evaluation = severityEngine.evaluate(sensor.temperature, sensor.humidity, sensor.soilMoisture);
+      const evaluation = mlEngine.evaluate(sensor.id, sensor.temperature, sensor.humidity, sensor.soilMoisture);
 
       // Create Reading payload
       const reading = {
@@ -119,7 +129,7 @@ export class MockSimulator {
             sensor_id: sensor.id,
             affected_metric: evaluation.affectedMetrics.join(', '),
             anomaly_score: evaluation.score,
-            reason: evaluation.reasons[0],
+            reason: evaluation.insight || evaluation.reasons[0], // Use ML insight if available
             timestamp: new Date().toISOString()
           });
         }
