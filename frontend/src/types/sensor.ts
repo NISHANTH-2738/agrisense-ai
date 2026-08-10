@@ -10,6 +10,7 @@ export interface RawSensorReading {
   rainfall_mm?: number;
   humidity_pct?: number;
   sunlight_hours?: number;
+  light_intensity_lux?: number;
   irrigation_type?: string;
   fertilizer_type?: string;
   sensor_id?: string;
@@ -38,6 +39,7 @@ export interface NormalizedSensorReading {
   soilPH: number;
   rainfall: number;
   sunlight: number;
+  lightIntensityLux?: number;
   latitude: number;
   longitude: number;
   ndvi: number;

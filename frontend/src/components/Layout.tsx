@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Outlet, Link, useLocation } from 'react-router-dom';
+import { Toaster, toast } from 'react-hot-toast';
+import { mockRealtime } from '../services/mock/mockRealtime';
 import { useUiStore } from '../stores/uiStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
 import { 
@@ -12,7 +14,8 @@ import {
   PlaySquare, 
   Server,
   Menu,
-  X
+  X,
+  Database
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useLiveSensorReadings } from '../hooks/useLiveSensorReadings';
@@ -26,6 +29,7 @@ const navItems = [
   { path: '/insights', label: 'AI Insights', icon: BrainCircuit },
   { path: '/simulation', label: 'Simulation', icon: PlaySquare },
   { path: '/system', label: 'System Health', icon: Server },
+  { path: '/realtime-data', label: 'Real Time Data', icon: Database },
 ];
 
 export function Layout() {
@@ -35,6 +39,23 @@ export function Layout() {
   
   // Initialize realtime connection globally
   useLiveSensorReadings();
+
+  // Listen for global mock alerts to show toasts
+  useEffect(() => {
+    const handleAlert = (alert: any) => {
+      toast.error(`${alert.message}`, {
+        duration: 5000,
+        position: 'top-right',
+        icon: '🚨'
+      });
+    };
+    
+    mockRealtime.on('ALERT', handleAlert);
+    
+    return () => {
+      mockRealtime.off('ALERT', handleAlert);
+    };
+  }, []);
 
   const getStatusColor = () => {
     switch(status) {
@@ -48,6 +69,7 @@ export function Layout() {
 
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
+      <Toaster />
       {/* Sidebar */}
       <aside className={clsx(
         "bg-white border-r border-gray-200 transition-all duration-300 flex flex-col",

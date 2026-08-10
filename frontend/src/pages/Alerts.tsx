@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { alertsApi } from '../services/api';
+import { mockRealtime } from '../services/mock/mockRealtime';
 import { LoadingSpinner, ErrorState, EmptyState } from '../components/UIStates';
 import { AlertTriangle, Info } from 'lucide-react';
 import { format } from 'date-fns';
@@ -17,6 +18,16 @@ export function Alerts() {
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
+
+    const handleAlert = (newAlert: any) => {
+      setAlerts((prev) => [newAlert, ...prev]);
+    };
+
+    mockRealtime.on('ALERT', handleAlert);
+
+    return () => {
+      mockRealtime.off('ALERT', handleAlert);
+    };
   }, []);
 
   if (loading) return <LoadingSpinner message="Loading alerts..." />;

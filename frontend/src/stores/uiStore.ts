@@ -10,7 +10,17 @@ interface UiState {
   
   selectedSensorId: string | null;
   setSelectedSensorId: (id: string | null) => void;
+
+  useMockData: boolean;
+  toggleMockData: () => void;
+  setMockData: (val: boolean) => void;
 }
+
+const getInitialMockState = () => {
+  const stored = localStorage.getItem('useMockData');
+  if (stored !== null) return stored === 'true';
+  return import.meta.env.VITE_USE_MOCK_DATA === 'true';
+};
 
 export const useUiStore = create<UiState>((set) => ({
   sidebarOpen: true,
@@ -22,4 +32,15 @@ export const useUiStore = create<UiState>((set) => ({
   
   selectedSensorId: null,
   setSelectedSensorId: (id) => set({ selectedSensorId: id }),
+
+  useMockData: getInitialMockState(),
+  toggleMockData: () => set((state) => {
+    const next = !state.useMockData;
+    localStorage.setItem('useMockData', String(next));
+    return { useMockData: next };
+  }),
+  setMockData: (val: boolean) => {
+    localStorage.setItem('useMockData', String(val));
+    set({ useMockData: val });
+  }
 }));

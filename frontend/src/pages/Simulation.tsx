@@ -3,6 +3,7 @@ import { simulationApi } from '../services/api';
 import { Play, Square, RotateCcw, Activity, Server, Settings } from 'lucide-react';
 import { useRealtimeStore } from '../stores/realtimeStore';
 import { mockScenarios, type ScenarioType } from '../services/mock/mockScenarios';
+import { useUiStore } from '../stores/uiStore';
 
 interface SimulationStatus {
   running: boolean;
@@ -17,6 +18,7 @@ export function Simulation() {
   const [loading, setLoading] = useState(false);
   const [selectedScenario, setSelectedScenario] = useState<ScenarioType>('Normal');
   const realtimeStatus = useRealtimeStore((s) => s.status);
+  const useMockData = useUiStore((s) => s.useMockData);
 
   const fetchStatus = async () => {
     try {
@@ -89,15 +91,15 @@ export function Simulation() {
               <select 
                 value={selectedScenario}
                 onChange={handleScenarioChange}
-                disabled={!import.meta.env.VITE_USE_MOCK_DATA || import.meta.env.VITE_USE_MOCK_DATA !== 'true'}
+                disabled={!useMockData}
                 className="w-full border border-gray-200 rounded-lg p-2.5 focus:ring-2 focus:ring-primary/20 focus:outline-none bg-white"
               >
                 {Object.keys(mockScenarios).map(scen => (
                   <option key={scen} value={scen}>{scen}</option>
                 ))}
               </select>
-              {import.meta.env.VITE_USE_MOCK_DATA !== 'true' && (
-                <p className="text-xs text-orange-500 mt-1">Scenario selection requires VITE_USE_MOCK_DATA=true</p>
+              {!useMockData && (
+                <p className="text-xs text-orange-500 mt-1">Scenario selection requires Mock Data mode to be ON</p>
               )}
             </div>
             
@@ -155,19 +157,19 @@ export function Simulation() {
           <div className="space-y-4 relative before:absolute before:inset-0 before:ml-[1.125rem] before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-gray-200 before:to-transparent">
             
             <FlowStep 
-              label={import.meta.env.VITE_USE_MOCK_DATA === 'true' ? "Mock Simulator" : "Backend Simulator"}
+              label={useMockData ? "Mock Simulator" : "Backend Simulator"}
               status={status.running ? 'PROCESSING' : 'WAITING'}
               icon={Settings}
             />
             
             <FlowStep 
-              label={import.meta.env.VITE_USE_MOCK_DATA === 'true' ? "Mock Database" : "Postgres (live_sensor_readings)"}
+              label={useMockData ? "Mock Database" : "Postgres (live_sensor_readings)"}
               status={status.running ? 'PROCESSING' : 'WAITING'}
               icon={Server}
             />
             
             <FlowStep 
-              label={import.meta.env.VITE_USE_MOCK_DATA === 'true' ? "mockRealtime EventEmitter" : "Supabase Realtime"}
+              label={useMockData ? "mockRealtime EventEmitter" : "Supabase Realtime"}
               status={realtimeStatus === 'LIVE' ? 'CONNECTED' : (realtimeStatus === 'ERROR' ? 'ERROR' : 'WAITING')}
               icon={Activity}
             />

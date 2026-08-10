@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { anomaliesApi } from '../services/api';
-import { Sparkles, ArrowRight, Lightbulb } from 'lucide-react';
+import { mockRealtime } from '../services/mock/mockRealtime';
+import { Sparkles, ArrowRight, Lightbulb, Bot } from 'lucide-react';
 import { LoadingSpinner, ErrorState, EmptyState } from '../components/UIStates';
 
 export function Insights() {
@@ -9,12 +10,31 @@ export function Insights() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Initial fetch of local generated anomalies
     anomaliesApi.getAnomalies()
       .then(data => {
         setAnomalies(Array.isArray(data) ? data : (data.anomalies || []));
       })
       .catch(err => setError(err.message))
       .finally(() => setLoading(false));
+
+    // Listen for real n8n webhook responses!
+    const handleAiInsight = (payload: any) => {
+      setAnomalies(prev => [
+        {
+          sensor_id: payload.sensor_id,
+          reason: payload.message,
+          anomaly_score: 0.99, // Force it to show up as high scoring
+          is_n8n_insight: true 
+        },
+        ...prev
+      ]);
+    };
+
+    mockRealtime.on('AI_INSIGHT', handleAiInsight);
+    return () => {
+      mockRealtime.off('AI_INSIGHT', handleAiInsight);
+    };
   }, []);
 
   if (loading) return <LoadingSpinner message="Generating AI Insights..." />;
@@ -42,6 +62,11 @@ export function Insights() {
                 <div className="flex items-center gap-2 text-primary font-bold mb-4">
                   <Lightbulb size={20} />
                   <span>Recommendation for {anomaly.sensor_id}</span>
+                  {anomaly.is_n8n_insight && (
+                    <span className="ml-auto bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full flex items-center gap-1">
+                      <Bot size={12} /> n8n AI
+                    </span>
+                  )}
                 </div>
                 <p className="text-gray-900 font-medium mb-2">{anomaly.reason}</p>
                 <p className="text-sm text-gray-600 mb-6">

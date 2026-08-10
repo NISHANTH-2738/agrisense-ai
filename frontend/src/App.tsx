@@ -9,6 +9,7 @@ import { Anomalies } from './pages/Anomalies';
 import { Insights } from './pages/Insights';
 import { Simulation } from './pages/Simulation';
 import { System } from './pages/System';
+import { RealTimeData } from './pages/RealTimeData';
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
           <Route path="insights" element={<Insights />} />
           <Route path="simulation" element={<Simulation />} />
           <Route path="system" element={<System />} />
+          <Route path="realtime-data" element={<RealTimeData />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

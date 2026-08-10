@@ -1,15 +1,17 @@
 import React, { useEffect } from 'react';
 import { useDashboardStore } from '../stores/dashboardStore';
 import { useRealtimeStore } from '../stores/realtimeStore';
+import { useUiStore } from '../stores/uiStore';
 import { dashboardApi } from '../services/api';
 import { LoadingSpinner, ErrorState } from '../components/UIStates';
-import { Droplets, Thermometer, Wind, Sun, Activity, AlertCircle } from 'lucide-react';
+import { Droplets, Thermometer, Wind, Sun, Activity, AlertCircle, Database } from 'lucide-react';
 import { LiveSensorFeed } from '../components/dashboard/LiveSensorFeed';
 import { LiveCharts } from '../components/dashboard/LiveCharts';
 
 export function Dashboard() {
   const { summary, isLoading, error, setSummary, setLoading, setError } = useDashboardStore();
   const { latestReading, status } = useRealtimeStore();
+  const { useMockData, toggleMockData } = useUiStore();
 
   useEffect(() => {
     let mounted = true;
@@ -46,7 +48,7 @@ export function Dashboard() {
   const displayTemp = latestReading?.temperature ?? summary?.avgTemperature ?? 0;
   const displayHumidity = latestReading?.humidity ?? summary?.avgHumidity ?? 0;
   const displaySoil = latestReading?.soilMoisture ?? summary?.avgSoilMoisture ?? 0;
-  const displaySunlight = latestReading?.sunlight ?? 0;
+  const displaySunlight = latestReading?.lightIntensityLux ?? 0;
 
   return (
     <div className="space-y-6">
@@ -54,7 +56,7 @@ export function Dashboard() {
         <div>
           <div className="flex items-center gap-3">
             <h1 className="text-2xl font-bold text-gray-900">Farm Overview</h1>
-            {import.meta.env.VITE_USE_MOCK_DATA === 'true' && (
+            {useMockData && (
               <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold border border-orange-200">
                 SIMULATION MODE
               </span>
@@ -64,18 +66,32 @@ export function Dashboard() {
         </div>
         
         {/* Realtime Status Indicator Card */}
-        {latestReading && (
-          <div className="glass-panel p-4 flex items-center gap-6">
-            <div>
-              <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Latest Reading</p>
-              <p className="text-lg font-bold text-gray-900">{latestReading.sensorId}</p>
+        <div className="flex gap-4">
+          <button 
+            onClick={toggleMockData}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg font-bold transition-all ${
+              useMockData 
+                ? 'bg-orange-100 text-orange-700 hover:bg-orange-200 border border-orange-300' 
+                : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-300'
+            }`}
+          >
+            <Database size={18} />
+            {useMockData ? 'Mock Data: ON' : 'Mock Data: OFF'}
+          </button>
+          
+          {latestReading && (
+            <div className="glass-panel p-4 flex items-center gap-6">
+              <div>
+                <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Latest Reading</p>
+                <p className="text-lg font-bold text-gray-900">{latestReading.sensorId}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm font-medium">{new Date(latestReading.timestamp).toLocaleTimeString()}</p>
+                <p className="text-xs text-gray-500">{latestReading.farmId} - {latestReading.fieldId}</p>
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-medium">{new Date(latestReading.timestamp).toLocaleTimeString()}</p>
-              <p className="text-xs text-gray-500">{latestReading.farmId} - {latestReading.fieldId}</p>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Summary Cards */}
@@ -106,7 +122,7 @@ export function Dashboard() {
         />
         <SummaryCard 
           title="Light Intensity" 
-          value={`${displaySunlight.toFixed(1)}h`} 
+          value={`${displaySunlight.toFixed(0)} Lux`} 
           icon={Sun} 
           color="text-yellow-500" 
           bg="bg-yellow-100" 

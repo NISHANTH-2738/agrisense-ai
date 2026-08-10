@@ -4,8 +4,7 @@ import { useRealtimeStore } from '../stores/realtimeStore';
 import { normalizeSensorReading } from '../utils/normalizeSensorReading';
 import type { RawSensorReading } from '../types/sensor';
 import { mockRealtime } from '../services/mock/mockRealtime';
-
-const isMock = import.meta.env.VITE_USE_MOCK_DATA === 'true';
+import { useUiStore } from '../stores/uiStore';
 
 export function useLiveSensorReadings() {
   const setStatus = useRealtimeStore((state) => state.setStatus);
@@ -25,9 +24,9 @@ export function useLiveSensorReadings() {
       if (!mounted) return;
       setStatus('CONNECTING');
 
-      if (isMock) {
+      if (useUiStore.getState().useMockData) {
         // MOCK MODE: Bypass Supabase completely
-        mockUnsubscribe = mockRealtime.subscribe((payload) => {
+        mockUnsubscribe = mockRealtime.subscribe((payload: any) => {
           if (payload.eventType === 'INSERT' && payload.new) {
             const normalized = normalizeSensorReading(payload.new as RawSensorReading);
             addReading(normalized);

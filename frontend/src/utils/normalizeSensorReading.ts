@@ -16,6 +16,7 @@ export function normalizeSensorReading(raw: RawSensorReading): NormalizedSensorR
     soilPH: typeof raw.soil_ph === 'number' ? raw.soil_ph : 0,
     rainfall: typeof raw.rainfall_mm === 'number' ? raw.rainfall_mm : 0,
     sunlight: typeof raw.sunlight_hours === 'number' ? raw.sunlight_hours : 0,
+    lightIntensityLux: typeof raw.light_intensity_lux === 'number' ? raw.light_intensity_lux : 0,
     latitude: typeof raw.latitude === 'number' ? raw.latitude : 0,
     longitude: typeof raw.longitude === 'number' ? raw.longitude : 0,
     ndvi: typeof raw.ndvi_index === 'number' ? raw.ndvi_index : 0,
