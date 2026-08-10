@@ -1,0 +1,145 @@
+import { mockDb } from './mockDatabase';
+import { mockRealtime } from './mockRealtime';
+import { severityEngine } from './severityEngine';
+import { mockScenarios, type ScenarioType } from './mockScenarios';
+
+export class MockSimulator {
+  private timer: ReturnType<typeof setInterval> | null = null;
+  private intervalMs = 2000;
+  private currentScenario: ScenarioType = 'Normal';
+  private rowsGenerated = 0;
+  private currentRowId = 1000;
+  
+  public isRunning = false;
+
+  start(interval = this.intervalMs) {
+    if (this.isRunning) return;
+    this.intervalMs = interval;
+    this.isRunning = true;
+    this.timer = setInterval(() => this.tick(), this.intervalMs);
+  }
+
+  stop() {
+    this.isRunning = false;
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  reset() {
+    this.stop();
+    this.rowsGenerated = 0;
+    this.currentRowId = 1000;
+    mockDb.alerts = [];
+    mockDb.anomalies = [];
+    // Reset sensors to normal baseline
+    mockDb.sensors.forEach(s => {
+      s.temperature = 24.0;
+      s.humidity = 50.0;
+      s.soilMoisture = 45.0;
+    });
+  }
+
+  setScenario(scenario: ScenarioType) {
+    this.currentScenario = scenario;
+  }
+
+  getStatus() {
+    return {
+      running: this.isRunning,
+      interval: this.intervalMs / 1000,
+      current_row: this.currentRowId,
+      total_rows_replayed: this.rowsGenerated,
+      scenario: this.currentScenario
+    };
+  }
+
+  private tick() {
+    if (mockDb.sensors.length === 0) return;
+
+    // Pick a random sensor to update this tick (or update all, but requirements say "exactly one new reading per tick")
+    const sensorIndex = Math.floor(Math.random() * mockDb.sensors.length);
+    const sensor = mockDb.sensors[sensorIndex];
+    const profile = mockScenarios[this.currentScenario];
+
+    // Calculate new values moving towards target
+    const applyDelta = (current: number, target: number, [minD, maxD]: [number, number]) => {
+      const step = minD + Math.random() * (maxD - minD);
+      const next = current + step;
+      // If moving past target, clamp
+      if ((step > 0 && next > target) || (step < 0 && next < target)) {
+         return target;
+      }
+      return Number(next.toFixed(2));
+    };
+
+    sensor.temperature = applyDelta(sensor.temperature, profile.targetTemp, profile.tempDelta);
+    sensor.humidity = applyDelta(sensor.humidity, profile.targetHumidity, profile.humidityDelta);
+    sensor.soilMoisture = applyDelta(sensor.soilMoisture, profile.targetSoilMoisture, profile.soilMoistureDelta);
+    sensor.lastSeen = new Date().toISOString();
+
+    const evaluation = severityEngine.evaluate(sensor.temperature, sensor.humidity, sensor.soilMoisture);
+
+    // Create Reading payload
+    const reading = {
+      id: ++this.currentRowId,
+      source_row_id: this.currentRowId,
+      sensor_id: sensor.id,
+      farm_id: sensor.farmId,
+      field_id: sensor.fieldId,
+      temperature_c: sensor.temperature,
+      humidity_pct: sensor.humidity,
+      soil_moisture_pct: sensor.soilMoisture,
+      light_intensity_lux: 10000 + (Math.random() * 2000),
+      timestamp: new Date().toISOString(),
+      created_at: new Date().toISOString()
+    };
+
+    // Process Severity -> Alerts & Anomalies
+    if (evaluation.severity === 'HIGH' || evaluation.severity === 'CRITICAL') {
+      // Create Alert
+      mockDb.alerts.unshift({
+        id: `ALT-${Date.now()}`,
+        sensor_id: sensor.id,
+        condition: evaluation.reasons.join(', '),
+        message: `${evaluation.severity} Severity Alert on ${sensor.id}`,
+        severity: evaluation.severity,
+        recommended_action: evaluation.recommendation || 'Inspect immediately',
+        timestamp: new Date().toISOString()
+      });
+
+      // Create Anomaly if score is high
+      if (evaluation.score > 0.5) {
+        mockDb.anomalies.unshift({
+          id: `ANO-${Date.now()}`,
+          sensor_id: sensor.id,
+          affected_metric: evaluation.affectedMetrics.join(', '),
+          anomaly_score: evaluation.score,
+          reason: evaluation.reasons[0],
+          timestamp: new Date().toISOString()
+        });
+      }
+    }
+
+    this.rowsGenerated++;
+
+    // Emit Realtime Event
+    mockRealtime.emit('INSERT', reading);
+
+    // Forward to external webhook if configured
+    const webhookUrl = import.meta.env.VITE_WEBHOOK_URL;
+    if (webhookUrl) {
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(reading)
+      }).catch(err => {
+        // Silently ignore webhook post errors so local UI is never blocked
+        console.debug('Webhook POST notification error:', err);
+      });
+    }
+  }
+}
+
+export const mockSimulator = new MockSimulator();

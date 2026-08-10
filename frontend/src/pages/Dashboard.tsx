@@ -1,0 +1,174 @@
+import React, { useEffect } from 'react';
+import { useDashboardStore } from '../stores/dashboardStore';
+import { useRealtimeStore } from '../stores/realtimeStore';
+import { dashboardApi } from '../services/api';
+import { LoadingSpinner, ErrorState } from '../components/UIStates';
+import { Droplets, Thermometer, Wind, Sun, Activity, AlertCircle } from 'lucide-react';
+import { LiveSensorFeed } from '../components/dashboard/LiveSensorFeed';
+import { LiveCharts } from '../components/dashboard/LiveCharts';
+
+export function Dashboard() {
+  const { summary, isLoading, error, setSummary, setLoading, setError } = useDashboardStore();
+  const { latestReading, status } = useRealtimeStore();
+
+  useEffect(() => {
+    let mounted = true;
+    
+    const fetchDashboard = async () => {
+      try {
+        setLoading(true);
+        const data = await dashboardApi.getSummary();
+        if (mounted) {
+          setSummary(data);
+          setError(null);
+        }
+      } catch (err: any) {
+        if (mounted) setError(err.message || 'Failed to fetch dashboard summary');
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+    
+    fetchDashboard();
+    
+    // Poll REST api for slow-changing summary data (every 30s)
+    const interval = setInterval(fetchDashboard, 30000);
+    return () => {
+      mounted = false;
+      clearInterval(interval);
+    };
+  }, [setSummary, setLoading, setError]);
+
+  if (isLoading && !summary) return <LoadingSpinner message="Loading dashboard..." />;
+  if (error && !summary) return <ErrorState message={error} />;
+
+  // Display value from REALTIME if available, fallback to REST
+  const displayTemp = latestReading?.temperature ?? summary?.avgTemperature ?? 0;
+  const displayHumidity = latestReading?.humidity ?? summary?.avgHumidity ?? 0;
+  const displaySoil = latestReading?.soilMoisture ?? summary?.avgSoilMoisture ?? 0;
+  const displaySunlight = latestReading?.sunlight ?? 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-gray-900">Farm Overview</h1>
+            {import.meta.env.VITE_USE_MOCK_DATA === 'true' && (
+              <span className="bg-orange-100 text-orange-700 px-2 py-1 rounded text-xs font-bold border border-orange-200">
+                SIMULATION MODE
+              </span>
+            )}
+          </div>
+          <p className="text-gray-500">Real-time agriculture monitoring dashboard</p>
+        </div>
+        
+        {/* Realtime Status Indicator Card */}
+        {latestReading && (
+          <div className="glass-panel p-4 flex items-center gap-6">
+            <div>
+              <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Latest Reading</p>
+              <p className="text-lg font-bold text-gray-900">{latestReading.sensorId}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-sm font-medium">{new Date(latestReading.timestamp).toLocaleTimeString()}</p>
+              <p className="text-xs text-gray-500">{latestReading.farmId} - {latestReading.fieldId}</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <SummaryCard 
+          title="Avg Temperature" 
+          value={`${displayTemp.toFixed(1)}°C`} 
+          icon={Thermometer} 
+          color="text-orange-500" 
+          bg="bg-orange-100" 
+          realtime={!!latestReading}
+        />
+        <SummaryCard 
+          title="Avg Humidity" 
+          value={`${displayHumidity.toFixed(1)}%`} 
+          icon={Wind} 
+          color="text-blue-500" 
+          bg="bg-blue-100" 
+          realtime={!!latestReading}
+        />
+        <SummaryCard 
+          title="Avg Soil Moisture" 
+          value={`${displaySoil.toFixed(1)}%`} 
+          icon={Droplets} 
+          color="text-teal-500" 
+          bg="bg-teal-100" 
+          realtime={!!latestReading}
+        />
+        <SummaryCard 
+          title="Light Intensity" 
+          value={`${displaySunlight.toFixed(1)}h`} 
+          icon={Sun} 
+          color="text-yellow-500" 
+          bg="bg-yellow-100" 
+          realtime={!!latestReading}
+        />
+        <SummaryCard 
+          title="Active Sensors" 
+          value={summary?.totalSensors ?? 0} 
+          icon={Activity} 
+          color="text-indigo-500" 
+          bg="bg-indigo-100" 
+        />
+        <SummaryCard 
+          title="Active Alerts" 
+          value={summary?.activeAlerts ?? 0} 
+          icon={AlertCircle} 
+          color={summary?.activeAlerts && summary.activeAlerts > 0 ? "text-red-500" : "text-green-500"} 
+          bg={summary?.activeAlerts && summary.activeAlerts > 0 ? "bg-red-100" : "bg-green-100"} 
+        />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 glass-panel p-6">
+          <h2 className="text-lg font-bold mb-4">Live Trends</h2>
+          <LiveCharts />
+        </div>
+        <div className="glass-panel p-0 overflow-hidden flex flex-col h-[500px]">
+          <div className="p-4 border-b border-gray-100 bg-gray-50 flex justify-between items-center shrink-0">
+            <h2 className="text-lg font-bold">Live Sensor Feed</h2>
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-3 w-3">
+                {status === 'LIVE' && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>}
+                <span className={`relative inline-flex rounded-full h-3 w-3 ${status === 'LIVE' ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+              </span>
+              <span className="text-xs font-medium text-gray-500">{status}</span>
+            </div>
+          </div>
+          <div className="flex-1 overflow-hidden relative">
+            <LiveSensorFeed />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SummaryCard({ title, value, icon: Icon, color, bg, realtime = false }: any) {
+  return (
+    <div className="glass-panel p-6 flex items-start gap-4 relative overflow-hidden">
+      {realtime && (
+        <div className="absolute top-2 right-2 flex h-2 w-2">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+        </div>
+      )}
+      <div className={`p-3 rounded-xl ${bg} ${color}`}>
+        <Icon size={24} />
+      </div>
+      <div>
+        <p className="text-sm font-medium text-gray-500">{title}</p>
+        <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
+      </div>
+    </div>
+  );
+}
