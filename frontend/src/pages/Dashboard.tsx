@@ -94,6 +94,36 @@ export function Dashboard() {
         </div>
       </div>
 
+      {/* Micro-Climate Forecast Widget */}
+      <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl p-6 text-white shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-primary opacity-20 rounded-full -translate-y-1/2 translate-x-1/3 blur-3xl"></div>
+        <div className="relative z-10 flex flex-col md:flex-row justify-between gap-6 md:items-center">
+          <div>
+            <h2 className="text-xl font-bold flex items-center gap-2">
+              <Sun size={20} className="text-yellow-400" /> Agronomic Forecast
+            </h2>
+            <p className="text-gray-400 text-sm mt-1">Simulated conditions for optimal field operations.</p>
+          </div>
+          <div className="flex flex-wrap gap-8">
+            <div>
+              <div className="text-gray-400 text-xs uppercase tracking-wider mb-1 font-semibold flex items-center gap-1"><Wind size={12}/> Wind Speed</div>
+              <div className="text-2xl font-bold flex items-end gap-1">4.2 <span className="text-sm font-normal text-gray-500 mb-1">km/h</span></div>
+              <div className="text-xs text-green-400 mt-1">✓ Safe to spray</div>
+            </div>
+            <div>
+              <div className="text-gray-400 text-xs uppercase tracking-wider mb-1 font-semibold flex items-center gap-1"><Droplets size={12}/> Evapotranspiration</div>
+              <div className="text-2xl font-bold flex items-end gap-1">5.1 <span className="text-sm font-normal text-gray-500 mb-1">mm/d</span></div>
+              <div className="text-xs text-orange-400 mt-1">! High crop stress</div>
+            </div>
+            <div>
+              <div className="text-gray-400 text-xs uppercase tracking-wider mb-1 font-semibold flex items-center gap-1"><Thermometer size={12}/> Dew Point</div>
+              <div className="text-2xl font-bold flex items-end gap-1">12.5 <span className="text-sm font-normal text-gray-500 mb-1">°C</span></div>
+              <div className="text-xs text-green-400 mt-1">✓ No frost risk</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <SummaryCard 

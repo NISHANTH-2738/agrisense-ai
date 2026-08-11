@@ -81,6 +81,49 @@ class MockDatabase {
       systemHealth: 'Healthy'
     };
   }
+
+  addFarm(farm: Omit<Farm, 'id'>) {
+    const newFarm = { ...farm, id: `FARM${String(this.farms.length + 1).padStart(3, '0')}` };
+    this.farms.push(newFarm);
+    return newFarm;
+  }
+
+  updateFarm(id: string, updates: Partial<Farm>) {
+    const index = this.farms.findIndex(f => f.id === id);
+    if (index !== -1) {
+      this.farms[index] = { ...this.farms[index], ...updates };
+      return this.farms[index];
+    }
+    throw new Error('Farm not found');
+  }
+
+  addSensor(sensor: Omit<Sensor, 'id'>) {
+    const newSensor = { ...sensor, id: `SENS${String(this.sensors.length + 1).padStart(3, '0')}` };
+    this.sensors.push(newSensor);
+    
+    // Auto-create field if it doesn't exist
+    if (!this.fields.find(f => f.id === sensor.fieldId)) {
+      this.fields.push({
+        id: sensor.fieldId,
+        farmId: sensor.farmId,
+        name: `New Field (${sensor.fieldId})`,
+        area: 100,
+        crop: 'Unknown',
+        health: 'Healthy'
+      });
+    }
+    
+    return newSensor;
+  }
+
+  updateSensor(id: string, updates: Partial<Sensor>) {
+    const index = this.sensors.findIndex(s => s.id === id);
+    if (index !== -1) {
+      this.sensors[index] = { ...this.sensors[index], ...updates };
+      return this.sensors[index];
+    }
+    throw new Error('Sensor not found');
+  }
 }
 
 export const mockDb = new MockDatabase();

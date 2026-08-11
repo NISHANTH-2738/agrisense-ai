@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { anomaliesApi } from '../services/api';
 import { mockRealtime } from '../services/mock/mockRealtime';
-import { Sparkles, ArrowRight, Lightbulb, Bot } from 'lucide-react';
+import { Sparkles, ArrowRight, Lightbulb, Bot, Droplets, Wind } from 'lucide-react';
 import { LoadingSpinner, ErrorState, EmptyState } from '../components/UIStates';
 
 export function Insights() {
@@ -56,29 +56,56 @@ export function Insights() {
         <EmptyState title="No Actionable Insights" message="Conditions are currently optimal. No AI recommendations needed." />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {recentHighScoring.map((anomaly, idx) => (
-            <div key={idx} className="glass-panel p-6 flex flex-col justify-between border-t-4 border-t-primary">
-              <div>
-                <div className="flex items-center gap-2 text-primary font-bold mb-4">
-                  <Lightbulb size={20} />
-                  <span>Recommendation for {anomaly.sensor_id}</span>
-                  {anomaly.is_n8n_insight && (
-                    <span className="ml-auto bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full flex items-center gap-1">
-                      <Bot size={12} /> n8n AI
-                    </span>
-                  )}
+          {recentHighScoring.map((anomaly, idx) => {
+            
+            // Determine contextual quick actions based on the anomaly string
+            const text = anomaly.reason.toLowerCase();
+            let actionText = "Dispatch Field Scout";
+            let icon = <ArrowRight size={18} />;
+            
+            if (text.includes('moisture') || text.includes('dry') || text.includes('drought')) {
+              actionText = "Activate Drip Irrigation";
+              icon = <Droplets size={18} />;
+            } else if (text.includes('temp') || text.includes('heat') || text.includes('hot')) {
+              actionText = "Deploy Thermal Drone";
+              icon = <Wind size={18} />;
+            }
+
+            return (
+              <div key={idx} className="glass-panel p-6 flex flex-col justify-between border-t-4 border-t-primary transition-all hover:shadow-lg">
+                <div>
+                  <div className="flex items-center gap-2 text-primary font-bold mb-4">
+                    <Lightbulb size={20} />
+                    <span>Recommendation for {anomaly.sensor_id}</span>
+                    {anomaly.is_n8n_insight && (
+                      <span className="ml-auto bg-blue-100 text-blue-700 text-xs px-2 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                        <Bot size={12} /> n8n AI
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-gray-900 font-medium mb-2">{anomaly.reason}</p>
+                  <p className="text-sm text-gray-600 mb-6">
+                    Based on recent anomaly detection (score: {(anomaly.anomaly_score * 100).toFixed(0)}%), 
+                    immediate intervention is suggested to maintain crop yield targets.
+                  </p>
                 </div>
-                <p className="text-gray-900 font-medium mb-2">{anomaly.reason}</p>
-                <p className="text-sm text-gray-600 mb-6">
-                  Based on recent anomaly detection (score: {(anomaly.anomaly_score * 100).toFixed(0)}%), 
-                  immediate intervention is suggested to maintain crop yield targets.
-                </p>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => alert(`Executing: ${actionText}`)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-primary hover:bg-primary-dark text-white font-semibold py-3 px-4 rounded-xl transition-colors"
+                  >
+                    {icon} {actionText}
+                  </button>
+                  <button 
+                    onClick={() => alert('Ignored')}
+                    className="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-500 font-semibold rounded-xl transition-colors"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
-              <button className="flex items-center justify-between w-full bg-primary/10 hover:bg-primary/20 text-primary-dark font-semibold py-3 px-4 rounded-xl transition-colors">
-                Take Action <ArrowRight size={18} />
-              </button>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
     </div>

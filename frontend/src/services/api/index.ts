@@ -85,5 +85,21 @@ export const farmApi = {
   getSensors: async () => {
     if (getIsMock()) return mockDb.sensors;
     throw new Error('Sensor management API not implemented on backend');
+  },
+  addFarm: async (farm: any) => {
+    if (getIsMock()) return mockDb.addFarm(farm);
+    throw new Error('API not implemented on backend');
+  },
+  updateFarm: async (id: string, updates: any) => {
+    if (getIsMock()) return mockDb.updateFarm(id, updates);
+    throw new Error('API not implemented on backend');
+  },
+  addSensor: async (sensor: any) => {
+    if (getIsMock()) return mockDb.addSensor(sensor);
+    throw new Error('API not implemented on backend');
+  },
+  updateSensor: async (id: string, updates: any) => {
+    if (getIsMock()) return mockDb.updateSensor(id, updates);
+    throw new Error('API not implemented on backend');
   }
 };
