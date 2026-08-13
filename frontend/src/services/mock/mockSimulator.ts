@@ -108,7 +108,7 @@ export class MockSimulator {
       };
 
       // Process Severity -> Alerts & Anomalies
-      if (evaluation.severity === 'HIGH' || evaluation.severity === 'CRITICAL') {
+      if (evaluation.severity !== 'NORMAL') {
         // Create Alert
         const newAlert = {
           id: `ALT-${Date.now()}-${sensor.id}`,
@@ -122,8 +122,8 @@ export class MockSimulator {
         mockDb.alerts.unshift(newAlert);
         mockRealtime.emit('ALERT', newAlert);
 
-        // Create Anomaly if score is high
-        if (evaluation.score > 0.5) {
+        // Create Anomaly
+        if (evaluation.score > 0) {
           mockDb.anomalies.unshift({
             id: `ANO-${Date.now()}-${sensor.id}`,
             sensor_id: sensor.id,

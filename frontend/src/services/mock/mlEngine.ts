@@ -18,7 +18,7 @@ type EvaluationResult = {
 
 export class MLEngine {
   private memoryLimit = 50; // Keep last 50 readings for moving average
-  private zScoreThreshold = 2.5; // Alert if reading is > 2.5 standard deviations away
+  private zScoreThreshold = 2.0; // Lower threshold to 2.0 for easier demonstrations
   private warmUpPeriod = 5; // Minimum readings required before calculating Z-Score
 
   // Store history independently for each sensor
@@ -35,7 +35,13 @@ export class MLEngine {
   ): EvaluationResult {
     // 1. Get or create history for this sensor
     if (!this.histories.has(sensorId)) {
-      this.histories.set(sensorId, { temperature: [], humidity: [], soilMoisture: [] });
+      // Pre-fill history with a standard "Normal" baseline (24C, 50%, 45%)
+      // This prevents the warm-up period from masking rapid anomalies and sets a firm baseline.
+      this.histories.set(sensorId, { 
+        temperature: Array(this.memoryLimit).fill(24.0), 
+        humidity: Array(this.memoryLimit).fill(50.0), 
+        soilMoisture: Array(this.memoryLimit).fill(45.0) 
+      });
     }
     const history = this.histories.get(sensorId)!;
 
@@ -161,8 +167,8 @@ export class MLEngine {
     const mean = this.getMean(history);
     let stdDev = this.getStandardDeviation(history, mean);
     
-    // Prevent division by zero if all values are identical (e.g. at startup)
-    if (stdDev < 0.1) stdDev = 0.1;
+    // Prevent division by zero and false positives if all values are identical (e.g. at startup)
+    if (stdDev < 1.0) stdDev = 1.0;
 
     return (value - mean) / stdDev;
   }
