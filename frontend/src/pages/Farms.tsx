@@ -123,9 +123,9 @@ export function Farms() {
         <div className="glass-panel p-2 aspect-[16/9] flex flex-col relative overflow-hidden bg-gray-50">
           <div className="absolute top-4 left-4 z-10 bg-white/90 backdrop-blur p-3 rounded-lg border border-gray-100 shadow-sm">
             <h3 className="font-bold text-sm text-gray-900 mb-2">NDVI Health Index</h3>
-            <div className="flex items-center gap-2 text-xs text-gray-600"><span className="w-3 h-3 rounded-full bg-green-500"></span> Healthy (>0.7)</div>
+            <div className="flex items-center gap-2 text-xs text-gray-600"><span className="w-3 h-3 rounded-full bg-green-500"></span> Healthy (&gt;0.7)</div>
             <div className="flex items-center gap-2 text-xs text-gray-600 mt-1"><span className="w-3 h-3 rounded-full bg-orange-500"></span> Warning (0.4 - 0.7)</div>
-            <div className="flex items-center gap-2 text-xs text-gray-600 mt-1"><span className="w-3 h-3 rounded-full bg-red-500"></span> Critical (<0.4)</div>
+            <div className="flex items-center gap-2 text-xs text-gray-600 mt-1"><span className="w-3 h-3 rounded-full bg-red-500"></span> Critical (&lt;0.4)</div>
           </div>
           
           <svg viewBox="0 0 1000 600" className="w-full h-full opacity-90 drop-shadow-sm">
